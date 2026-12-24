@@ -1194,11 +1194,16 @@ if (!singleInstance) {
                 'local-network-access',
                 'loopback-network',
             ]);
+            // getDisplayMedia goes through 'media': the mpv visualizer needs it for system audio
+            // loopback, so grant it only while that capture is allowed.
+            const isPermissionAllowed = (permission: string) =>
+                ALLOWED_PERMISSIONS.has(permission) ||
+                (permission === 'media' && canHandleVisualizerDisplayMedia());
             session.defaultSession.setPermissionCheckHandler((_wc, permission) =>
-                ALLOWED_PERMISSIONS.has(permission),
+                isPermissionAllowed(permission),
             );
             session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) =>
-                callback(ALLOWED_PERMISSIONS.has(permission)),
+                callback(isPermissionAllowed(permission)),
             );
 
             session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
